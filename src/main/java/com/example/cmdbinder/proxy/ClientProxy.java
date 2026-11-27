@@ -2,6 +2,7 @@ package com.example.cmdbinder.proxy;
 
 import com.example.cmdbinder.CommandBinding;
 import com.example.cmdbinder.Config;
+import com.example.cmdbinder.HudRenderer;
 import com.example.cmdbinder.gui.GuiBinder;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.common.MinecraftForge;
@@ -22,6 +23,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init() {
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(new HudRenderer());
     }
 
     @SubscribeEvent

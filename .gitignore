@@ -6,3 +6,9 @@ run/
 .classpath
 .project
 .settings/
+/cmdbinder-*.jar
+/_preview_*.png
+/HUD_PREVIEW.png
+/_icons/
+/_items_raw.png
+/_make_ui_previews.py

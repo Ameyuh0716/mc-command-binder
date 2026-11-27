@@ -10,6 +10,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public final class Config {
@@ -22,6 +23,18 @@ public final class Config {
 
     /** 打开配置界面的按键（LWJGL 键码，默认 0 = 未绑定） */
     public static int configKey = 0;
+
+    // ---- HUD 显示配置 ----
+    /** 是否显示 HUD 组件 */
+    public static boolean hudEnabled = true;
+    /** HUD 相对屏幕左上角的坐标（GUI 缩放坐标系），-1 表示尚未设置，用默认左下角 */
+    public static int hudX = -1;
+    public static int hudY = -1;
+    /** HUD 缩放比例，范围 0.5~2.0 */
+    public static float hudScale = 1.0F;
+
+    /** 默认行高（未缩放） */
+    public static final int ROW_HEIGHT = 22;
 
     public static void init(File suggestedConfigFile) {
         File dir = suggestedConfigFile.getParentFile();
@@ -36,19 +49,24 @@ public final class Config {
         // 默认用 K 键打开配置界面（LWJGL KEY_K = 37）
         if (configKey <= 0) {
             configKey = 37;
-            save();
         }
+        // HUD 缩放钳制
+        hudScale = clampScale(hudScale);
+        save();
     }
 
     public static void load() {
         bindings.clear();
         configKey = 0;
+        hudEnabled = true;
+        hudX = -1;
+        hudY = -1;
+        hudScale = 1.0F;
         if (file == null || !file.exists()) {
             // 默认给几条示例，方便用户看到格式
             bindings.add(new CommandBinding(0, "/home", "回家", true));
             bindings.add(new CommandBinding(0, "/sethome", "设置家", true));
             bindings.add(new CommandBinding(0, "/back", "返回", true));
-            save();
             return;
         }
         try (FileReader r = new FileReader(file)) {
@@ -56,6 +74,18 @@ public final class Config {
             if (h != null) {
                 if (h.configKey > 0) {
                     configKey = h.configKey;
+                }
+                if (h.hudEnabled != null) {
+                    hudEnabled = h.hudEnabled;
+                }
+                if (h.hudX != null) {
+                    hudX = h.hudX;
+                }
+                if (h.hudY != null) {
+                    hudY = h.hudY;
+                }
+                if (h.hudScale != null) {
+                    hudScale = h.hudScale;
                 }
                 if (h.bindings != null) {
                     for (CommandBinding b : h.bindings) {
@@ -77,6 +107,10 @@ public final class Config {
         try {
             Holder h = new Holder();
             h.configKey = configKey;
+            h.hudEnabled = hudEnabled;
+            h.hudX = hudX;
+            h.hudY = hudY;
+            h.hudScale = hudScale;
             h.bindings = new ArrayList<CommandBinding>(bindings);
             try (FileWriter w = new FileWriter(file)) {
                 GSON.toJson(h, w);
@@ -107,8 +141,32 @@ public final class Config {
         return null;
     }
 
+    /** 上移/下移，用于调整 HUD 展示顺序 */
+    public static void move(int index, int dir) {
+        int j = index + dir;
+        if (index < 0 || j < 0 || index >= bindings.size() || j >= bindings.size()) {
+            return;
+        }
+        Collections.swap(bindings, index, j);
+        save();
+    }
+
+    public static float clampScale(float s) {
+        if (Float.isNaN(s) || s < 0.5F) {
+            return 0.5F;
+        }
+        if (s > 2.0F) {
+            return 2.0F;
+        }
+        return s;
+    }
+
     private static class Holder {
-        int configKey;
+        Integer configKey;
+        Boolean hudEnabled;
+        Integer hudX;
+        Integer hudY;
+        Float hudScale;
         List<CommandBinding> bindings;
     }
 }

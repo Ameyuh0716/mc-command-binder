@@ -12,6 +12,10 @@ public class CommandBinding {
     public String label = "";
     /** 是否启用 */
     public boolean enabled = true;
+    /** 是否在 HUD 上显示 */
+    public boolean showHud = true;
+    /** 图标物品的注册名，例如 minecraft:diamond_sword；空表示不显示图标 */
+    public String iconItem = "";
 
     public CommandBinding() {
     }
