@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "cmdbinder",
+    "name": "Command Binder",
+    "description": "Bind server commands to hotkeys. Edit bindings in-game with a simple GUI.",
+    "version": "${version}",
+    "mcversion": "1.12.2",
+    "url": "",
+    "updateJSON": "",
+    "authorList": ["Ameyuh"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]
