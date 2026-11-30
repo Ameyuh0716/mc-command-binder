@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 public class CmdBinder {
     public static final String MODID = "cmdbinder";
     public static final String NAME = "Command Binder";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.2.0";
 
     @Mod.Instance(MODID)
     public static CmdBinder instance;

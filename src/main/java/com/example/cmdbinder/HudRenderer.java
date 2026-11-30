@@ -66,12 +66,33 @@ public class HudRenderer {
         return new int[]{w, h};
     }
 
-    /** 解析 HUD 左上角坐标（GUI 缩放坐标系）。未设置时默认左下角，留 8px 边距 */
-    public static int[] resolvePos(Minecraft mc, ScaledResolution sr) {
+    /** HUD 缩放后的像素尺寸 */
+    public static int[] scaledPanelSize(Minecraft mc) {
         int[] size = panelSize(mc);
         float s = Config.hudScale;
-        int x = Config.hudX >= 0 ? Config.hudX : 8;
-        int y = Config.hudY >= 0 ? Config.hudY : sr.getScaledHeight() - (int) (size[1] * s) - 8;
+        return new int[]{(int) Math.ceil(size[0] * s), (int) Math.ceil(size[1] * s)};
+    }
+
+    /** 解析 HUD 左上角坐标（GUI 缩放坐标系）。按相对比例定位，分辨率/窗口变化后保持相对位置 */
+    public static int[] resolvePos(Minecraft mc, ScaledResolution sr) {
+        int[] dim = scaledPanelSize(mc);
+        int screenW = sr.getScaledWidth();
+        int screenH = sr.getScaledHeight();
+        Config.migrateLegacyPos(screenW, screenH, dim[0], dim[1]);
+
+        int maxX = Math.max(0, screenW - dim[0]);
+        int maxY = Math.max(0, screenH - dim[1]);
+        int x;
+        int y;
+        if (Config.hudRelX >= 0.0D && Config.hudRelY >= 0.0D) {
+            x = (int) Math.round(Config.clamp01(Config.hudRelX) * maxX);
+            y = (int) Math.round(Config.clamp01(Config.hudRelY) * maxY);
+        } else {
+            x = 8;
+            y = Math.max(0, screenH - dim[1] - 8);
+        }
+        x = Math.max(0, Math.min(x, maxX));
+        y = Math.max(0, Math.min(y, maxY));
         return new int[]{x, y};
     }
 
@@ -248,14 +269,21 @@ public class HudRenderer {
                 dragOffX = m[0] - p[0];
                 dragOffY = m[1] - p[1];
             } else if (!Mouse.getEventButtonState()) {
+                if (dragging) {
+                    Config.save();
+                }
                 dragging = false;
             }
         }
 
         if (dragging) {
             int[] m = mouseScaled(mc, sr);
-            Config.hudX = m[0] - dragOffX;
-            Config.hudY = m[1] - dragOffY;
+            int[] dim = scaledPanelSize(mc);
+            int x = m[0] - dragOffX;
+            int y = m[1] - dragOffY;
+            x = Math.max(0, Math.min(x, Math.max(0, sr.getScaledWidth() - dim[0])));
+            y = Math.max(0, Math.min(y, Math.max(0, sr.getScaledHeight() - dim[1])));
+            Config.setHudRelPos(x, y, sr.getScaledWidth(), sr.getScaledHeight(), dim[0], dim[1]);
         }
     }
 }

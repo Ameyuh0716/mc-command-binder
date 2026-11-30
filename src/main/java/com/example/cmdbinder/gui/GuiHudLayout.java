@@ -42,6 +42,7 @@ public class GuiHudLayout extends GuiScreen {
 
     @Override
     public void initGui() {
+        sr = new ScaledResolution(mc);
         int y = this.height - 42;
         this.buttonList.clear();
         // [缩小 64][放大 64][重置位置 88][HUD 开关 80][完成 64]，整组 392px 精确居中
@@ -62,16 +63,17 @@ public class GuiHudLayout extends GuiScreen {
                 this.width / 2, TITLE_Y, 0xFFFFFF);
         drawCenteredString(this.fontRenderer, TextFormatting.GRAY + "拖动组件改位置 · 滚轮缩放 · 下方按钮微调",
                 this.width / 2, SUBTITLE_Y, 0xFFFFFF);
+        String posText = (Config.hudRelX < 0 || Config.hudRelY < 0)
+                ? "默认"
+                : String.format("%.0f%%, %.0f%%", Config.hudRelX * 100, Config.hudRelY * 100);
         drawCenteredString(this.fontRenderer,
-                "缩放 " + String.format("%.1f", Config.hudScale) + " ×    ·    位置 ("
-                        + (Config.hudX < 0 ? "默认" : Config.hudX) + ", "
-                        + (Config.hudY < 0 ? "默认" : Config.hudY) + ")",
+                "缩放 " + String.format("%.1f", Config.hudScale) + " ×    ·    相对位置 " + posText,
                 this.width / 2, STATUS_Y, 0xFFFFFF);
         UiLayout.divider(16, this.width - 32, HEADER_H);
         UiLayout.divider(16, this.width - 32, this.height - TOOLBAR_H);
 
         sr = new ScaledResolution(mc);
-        HudRenderer.draw(mc, sr, Config.hudX, Config.hudY, Config.hudScale);
+        HudRenderer.draw(mc, sr, -1, -1, Config.hudScale);
         drawHudOutline();
 
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -79,16 +81,11 @@ public class GuiHudLayout extends GuiScreen {
 
     /** 组件对齐框：紧贴 HUD 外缘 1px，四角 6px 标记，方便判断居中与边距 */
     private void drawHudOutline() {
-        int[] size = HudRenderer.panelSize(mc);
-        float s = Config.hudScale;
-        int x = Config.hudX, y = Config.hudY;
-        if (x < 0 || y < 0) {
-            int[] p = HudRenderer.resolvePos(mc, sr);
-            x = p[0];
-            y = p[1];
-        }
-        int w = (int) Math.ceil(size[0] * s);
-        int h = (int) Math.ceil(size[1] * s);
+        int[] dim = HudRenderer.scaledPanelSize(mc);
+        int[] p = HudRenderer.resolvePos(mc, sr);
+        int x = p[0], y = p[1];
+        int w = dim[0];
+        int h = dim[1];
         int color = 0xFFFFD54F;
         drawRect(x - 1, y - 1, x + w + 1, y, color);
         drawRect(x - 1, y + h, x + w + 1, y + h + 1, color);
@@ -107,15 +104,10 @@ public class GuiHudLayout extends GuiScreen {
     }
 
     private boolean overHud(int mx, int my) {
-        int[] size = HudRenderer.panelSize(mc);
-        float s = Config.hudScale;
-        int x = Config.hudX, y = Config.hudY;
-        if (x < 0 || y < 0) {
-            int[] p = HudRenderer.resolvePos(mc, sr);
-            x = p[0];
-            y = p[1];
-        }
-        return mx >= x && mx <= x + size[0] * s && my >= y && my <= y + size[1] * s;
+        int[] dim = HudRenderer.scaledPanelSize(mc);
+        int[] p = HudRenderer.resolvePos(mc, sr);
+        int x = p[0], y = p[1];
+        return mx >= x && mx <= x + dim[0] && my >= y && my <= y + dim[1];
     }
 
     @Override
@@ -125,25 +117,22 @@ public class GuiHudLayout extends GuiScreen {
             return;
         }
         if (overHud(mouseX, mouseY)) {
-            int x = Config.hudX, y = Config.hudY;
-            if (x < 0 || y < 0) {
-                int[] p = HudRenderer.resolvePos(mc, sr);
-                x = p[0];
-                y = p[1];
-            }
+            int[] p = HudRenderer.resolvePos(mc, sr);
             dragging = true;
-            dragOffX = mouseX - x;
-            dragOffY = mouseY - y;
-            Config.hudX = x;
-            Config.hudY = y;
+            dragOffX = mouseX - p[0];
+            dragOffY = mouseY - p[1];
         }
     }
 
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         if (dragging) {
-            Config.hudX = mouseX - dragOffX;
-            Config.hudY = mouseY - dragOffY;
+            int[] dim = HudRenderer.scaledPanelSize(mc);
+            int x = mouseX - dragOffX;
+            int y = mouseY - dragOffY;
+            x = Math.max(0, Math.min(x, Math.max(0, sr.getScaledWidth() - dim[0])));
+            y = Math.max(0, Math.min(y, Math.max(0, sr.getScaledHeight() - dim[1])));
+            Config.setHudRelPos(x, y, sr.getScaledWidth(), sr.getScaledHeight(), dim[0], dim[1]);
         }
     }
 
@@ -184,8 +173,7 @@ public class GuiHudLayout extends GuiScreen {
                 Config.save();
                 break;
             case BTN_RESET:
-                Config.hudX = -1;
-                Config.hudY = -1;
+                Config.resetHudPos();
                 Config.hudScale = 1.0F;
                 Config.save();
                 break;

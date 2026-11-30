@@ -27,11 +27,16 @@ public final class Config {
     // ---- HUD 显示配置 ----
     /** 是否显示 HUD 组件 */
     public static boolean hudEnabled = true;
-    /** HUD 相对屏幕左上角的坐标（GUI 缩放坐标系），-1 表示尚未设置，用默认左下角 */
-    public static int hudX = -1;
-    public static int hudY = -1;
+    /** 旧版绝对像素坐标，仅用于迁移，新版不再写入 */
+    private static int hudX = -1;
+    private static int hudY = -1;
+    /** 新版位置：HUD 左上角在可用区域内的比例（0~1），-1 表示尚未设置，用默认左下角 */
+    public static double hudRelX = -1.0D;
+    public static double hudRelY = -1.0D;
     /** HUD 缩放比例，范围 0.5~2.0 */
     public static float hudScale = 1.0F;
+
+    private static boolean legacyPos = false;
 
     /** 默认行高（未缩放） */
     public static final int ROW_HEIGHT = 22;
@@ -61,6 +66,9 @@ public final class Config {
         hudEnabled = true;
         hudX = -1;
         hudY = -1;
+        hudRelX = -1.0D;
+        hudRelY = -1.0D;
+        legacyPos = false;
         hudScale = 1.0F;
         if (file == null || !file.exists()) {
             // 默认给几条示例，方便用户看到格式
@@ -78,11 +86,21 @@ public final class Config {
                 if (h.hudEnabled != null) {
                     hudEnabled = h.hudEnabled;
                 }
+                if (h.hudRelX != null) {
+                    hudRelX = clamp01(h.hudRelX);
+                }
+                if (h.hudRelY != null) {
+                    hudRelY = clamp01(h.hudRelY);
+                }
                 if (h.hudX != null) {
                     hudX = h.hudX;
                 }
                 if (h.hudY != null) {
                     hudY = h.hudY;
+                }
+                if ((h.hudRelX == null || h.hudRelY == null)
+                        && ((h.hudX != null && h.hudX >= 0) || (h.hudY != null && h.hudY >= 0))) {
+                    legacyPos = true;
                 }
                 if (h.hudScale != null) {
                     hudScale = h.hudScale;
@@ -108,8 +126,10 @@ public final class Config {
             Holder h = new Holder();
             h.configKey = configKey;
             h.hudEnabled = hudEnabled;
-            h.hudX = hudX;
-            h.hudY = hudY;
+            h.hudX = -1;
+            h.hudY = -1;
+            h.hudRelX = hudRelX;
+            h.hudRelY = hudRelY;
             h.hudScale = hudScale;
             h.bindings = new ArrayList<CommandBinding>(bindings);
             try (FileWriter w = new FileWriter(file)) {
@@ -151,6 +171,51 @@ public final class Config {
         save();
     }
 
+    public static double clamp01(double v) {
+        if (Double.isNaN(v)) {
+            return 0.0D;
+        }
+        return v < 0.0D ? 0.0D : (v > 1.0D ? 1.0D : v);
+    }
+
+    /** 按当前屏幕与面板尺寸，把绝对左上角坐标写入相对比例 */
+    public static void setHudRelPos(int x, int y, int screenW, int screenH, int panelW, int panelH) {
+        int maxX = Math.max(1, screenW - panelW);
+        int maxY = Math.max(1, screenH - panelH);
+        hudRelX = clamp01(x / (double) maxX);
+        hudRelY = clamp01(y / (double) maxY);
+        hudX = -1;
+        hudY = -1;
+        legacyPos = false;
+    }
+
+    /** 把旧版绝对坐标配置迁移成相对比例；仅在首次能拿到屏幕尺寸时执行 */
+    public static void migrateLegacyPos(int screenW, int screenH, int panelW, int panelH) {
+        if (!legacyPos) {
+            return;
+        }
+        if (hudX >= 0) {
+            int maxX = Math.max(1, screenW - panelW);
+            hudRelX = clamp01(hudX / (double) maxX);
+        }
+        if (hudY >= 0) {
+            int maxY = Math.max(1, screenH - panelH);
+            hudRelY = clamp01(hudY / (double) maxY);
+        }
+        hudX = -1;
+        hudY = -1;
+        legacyPos = false;
+        save();
+    }
+
+    public static void resetHudPos() {
+        hudX = -1;
+        hudY = -1;
+        hudRelX = -1.0D;
+        hudRelY = -1.0D;
+        legacyPos = false;
+    }
+
     public static float clampScale(float s) {
         if (Float.isNaN(s) || s < 0.5F) {
             return 0.5F;
@@ -166,6 +231,8 @@ public final class Config {
         Boolean hudEnabled;
         Integer hudX;
         Integer hudY;
+        Double hudRelX;
+        Double hudRelY;
         Float hudScale;
         List<CommandBinding> bindings;
     }
