@@ -20,7 +20,8 @@
 
 ## 用法
 
-1. 把 `cmdbinder-1.2.0.jar` 放进 `.minecraft/mods/`。
+1. 把 `CmdBinder-1.2.0.jar` 放进 `.minecraft/mods/`。
+   （Releases 下载的是这个 ASCII 名；本地构建产物叫 `[指令绑定]CmdBinder-1.2.0.jar`，两个名字都能用）
 2. 进游戏后按 **K**（默认）打开配置界面。
 3. 点「添加」新建一条绑定，选中它点「编辑」：
    - **备注名**：HUD 上显示的文字
@@ -57,7 +58,7 @@
 JAVA_HOME=/path/to/jdk8 gradle build --no-daemon
 ```
 
-产物在 `build/libs/cmdbinder-<version>.jar`，已包含 reobf 处理，可直接放进 `mods/`。
+产物在 `build/libs/[指令绑定]CmdBinder-<version>.jar`，已包含 reobf 处理，可直接放进 `mods/`。
 
 ## 版本
 
